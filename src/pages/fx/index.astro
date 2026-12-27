@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import EffectCard from '../../components/EffectCard.astro';
+import { EFFECTS } from '../../lib/data';
+import { CATS, type Category } from '../../lib/types';
+const cats = Object.keys(CATS) as Category[];
+---
+<Base title="特效库 — 动效实验室 MotionFX Lab">
+  <section class="pt-8">
+    <h1 class="text-3xl font-black sm:text-4xl">特效库</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed sm:text-base" style="color:var(--muted)">
+      每个特效都能调参、一键复制单文件代码，并标注难度与性能风险。每天新增或打磨一个。
+    </p>
+    <div class="mt-6 flex flex-wrap items-center gap-2" id="filters">
+      <button data-cat="all" class="btn-accent px-4 py-2 text-sm">全部</button>
+      {cats.map((c) => (
+        <button data-cat={c} class="btn-ghost px-4 py-2 text-sm">{CATS[c].label}</button>
+      ))}
+      <input id="search" type="search" placeholder="搜索特效 / 标签"
+        class="ml-auto w-full rounded-full px-4 py-2 text-sm outline-none sm:w-56"
+        style="background:var(--surface);border:1px solid var(--border);color:var(--text)" />
+    </div>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" id="grid">
+      {EFFECTS.map((fx) => (
+        <div data-card data-cat={fx.category}
+             data-text={`${fx.title} ${fx.en} ${fx.tags.join(' ')} ${fx.desc}`.toLowerCase()}>
+          <EffectCard fx={fx} />
+        </div>
+      ))}
+    </div>
+    <p id="empty" class="mt-10 hidden text-center text-sm" style="color:var(--muted)">没有符合的特效，换个关键词试试。</p>
+  </section>
+</Base>
+
+<script>
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('#filters [data-cat]')];
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-card]')];
+  const search = document.getElementById('search') as HTMLInputElement;
+  const empty = document.getElementById('empty')!;
+  let cat = new URLSearchParams(location.search).get('cat') || 'all';
+  const apply = () => {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    cards.forEach((c) => {
+      const ok = (cat === 'all' || c.dataset.cat === cat) && (!q || c.dataset.text!.includes(q));
+      c.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    empty.classList.toggle('hidden', shown > 0);
+    btns.forEach((b) => {
+      const active = b.dataset.cat === cat;
+      b.className = active ? 'btn-accent px-4 py-2 text-sm' : 'btn-ghost px-4 py-2 text-sm';
+    });
+  };
+  btns.forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat!; apply(); }));
+  search.addEventListener('input', apply);
+  apply();
+</script>

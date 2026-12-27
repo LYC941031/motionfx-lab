@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0c0c0e; --surface: #141417; --surface2: #1b1b1f;
+  --text: #f4f4f5; --muted: #a1a1aa; --border: #26262b;
+  --accent: #ffd60a; --accent-text: #111;
+}
+html[data-theme="light"] {
+  --bg: #fafafa; --surface: #ffffff; --surface2: #f1f1f3;
+  --text: #141417; --muted: #5b5b63; --border: #e3e3e8;
+  --accent: #f5c400; --accent-text: #111;
+}
+html { background: var(--bg); color: var(--text); }
+body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+::selection { background: var(--accent); color: #111; }
+input[type="range"] { accent-color: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+.chip { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); }
+.btn-accent { background: var(--accent); color: var(--accent-text); font-weight: 700; border-radius: 999px; }
+.btn-ghost { border: 1px solid var(--border); border-radius: 999px; color: var(--text); }
+.preview-box { background: #0c0c0e; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; position: relative; }
+html[data-theme="light"] .preview-box { background: #101013; }
+.preview-box .stage { position: absolute; inset: 0; }

@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import EffectCard from '../components/EffectCard.astro';
+import { EFFECTS } from '../lib/data';
+import { CATS, type Category } from '../lib/types';
+const today = EFFECTS[0];
+const cats = Object.keys(CATS) as Category[];
+---
+<Base title="动效实验室 MotionFX Lab — 顶级前端动效，每天一个">
+  <!-- Hero：招牌粒子场景 -->
+  <section class="preview-box mt-5 h-[68svh] min-h-[440px]">
+    <div id="hero-stage" class="stage"></div>
+    <div class="pointer-events-none absolute inset-0 flex flex-col justify-end p-5 sm:p-10">
+      <p class="text-xs font-bold tracking-[0.3em]" style="color:var(--accent)">MOTIONFX LAB · 每天更新</p>
+      <h1 class="mt-2 max-w-2xl text-4xl font-black leading-tight text-white sm:text-6xl">顶级前端动效，<br />每天一个。</h1>
+      <p class="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+        能看、能调、能复制，帧率实测不吹。Three.js 场景、高级图表动态、交互动画——每个特效带调参面板和一键复制的单文件代码。
+      </p>
+      <div class="pointer-events-auto mt-5 flex flex-wrap gap-3">
+        <a href="/fx/" class="btn-accent px-6 py-3">逛特效库</a>
+        <a href={`/fx/${today.slug}/`} class="btn-ghost px-6 py-3" style="color:#fff;border-color:#3f3f46">今日特效：{today.title}</a>
+      </div>
+      <p class="mt-4 text-xs text-zinc-400">↑ 背景就是招牌特效「粒子星云」，鼠标/手指划过试试 · <span id="hero-fps">FPS --</span></p>
+    </div>
+  </section>
+
+  <!-- 三类入口 -->
+  <section class="mt-10 grid gap-4 sm:grid-cols-3">
+    {cats.map((c) => (
+      <a href={`/fx/?cat=${c}`} class="card block p-5 transition-transform hover:-translate-y-0.5">
+        <p class="text-xs font-bold tracking-widest" style="color:var(--accent)">{CATS[c].en.toUpperCase()}</p>
+        <h2 class="mt-1.5 text-xl font-extrabold">{CATS[c].label}</h2>
+        <p class="mt-2 text-sm leading-relaxed" style="color:var(--muted)">{CATS[c].blurb}</p>
+        <p class="mt-3 text-sm font-bold">进入 →</p>
+      </a>
+    ))}
+  </section>
+
+  <!-- 最新特效 -->
+  <section class="mt-12">
+    <div class="flex items-end justify-between gap-4">
+      <h2 class="text-2xl font-black sm:text-3xl">最新特效</h2>
+      <a href="/fx/" class="text-sm font-bold" style="color:var(--accent)">全部 {EFFECTS.length} 个 →</a>
+    </div>
+    <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {EFFECTS.map((fx) => <EffectCard fx={fx} />)}
+    </div>
+  </section>
+
+  <!-- 原则 -->
+  <section class="card mt-12 p-6 sm:p-8">
+    <h2 class="text-xl font-black">实验室三条纪律</h2>
+    <div class="mt-4 grid gap-5 text-sm leading-relaxed sm:grid-cols-3" style="color:var(--muted)">
+      <p><strong style="color:var(--text)">1. 帧率实测。</strong>每个特效页实时显示 FPS，性能卡写明降级手段。桌面目标 ≥55fps，手机 ≥30fps，过不了不上线。</p>
+      <p><strong style="color:var(--text)">2. 复制即用。</strong>调好的参数直接进复制代码，单文件 HTML 粘贴就能跑，不用装依赖、不用改配置。</p>
+      <p><strong style="color:var(--text)">3. 手机能看。</strong>DPR 封顶、离屏停帧、触摸可交互。没有 hover 独占的特效，reduced-motion 有静态降级。</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Hero 粒子：进入视口才懒加载 three chunk
+  const stage = document.getElementById('hero-stage')!;
+  const fpsEl = document.getElementById('hero-fps')!;
+  const io = new IntersectionObserver(async ([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const mod = await import('../effects/particle-nebula');
+    mod.mount(stage, { count: 5500, gravity: 1.2, size: 1.6, spread: 6.5, color: '#ffd60a', spin: 0.5 },
+      (fps) => { fpsEl.textContent = fps ? `FPS ${fps}` : '静态降级（reduced-motion）'; });
+  }, { threshold: 0.05 });
+  io.observe(stage);
+</script>

@@ -1,0 +1,64 @@
+---
+import '../styles/global.css';
+interface Props { title: string; desc?: string }
+const { title, desc = '动效实验室 MotionFX Lab：顶级前端动效，每天一个。能看、能调、能复制，帧率实测不吹。' } = Astro.props;
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/', label: '首页' },
+  { href: '/fx/', label: '特效库' },
+  { href: '/changelog/', label: '更新日志' },
+  { href: '/about/', label: '关于' },
+];
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={desc} />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230c0c0e'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='%23ffd60a' stroke-width='9'/%3E%3Ccircle cx='50' cy='50' r='7' fill='%23ffd60a'/%3E%3C/svg%3E" />
+  <script is:inline>
+    (() => {
+      const saved = localStorage.getItem('fx-theme');
+      const theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body class="min-h-screen" style="background:var(--bg);color:var(--text)">
+  <header class="sticky top-0 z-40 backdrop-blur" style="background:color-mix(in srgb, var(--bg) 82%, transparent);border-bottom:1px solid var(--border)">
+    <div class="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-6">
+      <a href="/" class="flex items-center gap-2.5 font-black tracking-tight">
+        <span class="grid h-9 w-9 place-items-center rounded-xl text-sm" style="background:var(--accent);color:#111">FX</span>
+        <span class="whitespace-nowrap leading-none">动效实验室<span class="hidden text-[11px] font-semibold tracking-widest sm:block" style="color:var(--muted)">MOTIONFX LAB</span></span>
+      </a>
+      <nav class="ml-auto flex items-center gap-1 text-sm sm:gap-2">
+        {nav.map((n) => (
+          <a href={n.href} class="whitespace-nowrap rounded-full px-1.5 py-1.5 text-xs sm:px-3.5 sm:text-sm"
+             style={path === n.href || (n.href !== '/' && path.startsWith(n.href))
+               ? 'background:var(--accent);color:#111;font-weight:700'
+               : 'color:var(--muted)'}>{n.label}</a>
+        ))}
+        <button id="theme-btn" class="btn-ghost px-2 py-1.5 text-sm sm:ml-1 sm:px-3" aria-label="切换黑白主题">◐</button>
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto max-w-6xl px-4 sm:px-6">
+    <slot />
+  </main>
+  <footer class="mt-16" style="border-top:1px solid var(--border)">
+    <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm sm:flex-row sm:items-center sm:px-6" style="color:var(--muted)">
+      <p><strong style="color:var(--text)">动效实验室 MotionFX Lab</strong> · 能看、能调、能复制，帧率实测不吹。</p>
+      <p class="sm:ml-auto">代码 MIT 开源 · <a class="underline" href="https://aiunlockhub.com">AI Unlock Hub</a> 旗下</p>
+    </div>
+  </footer>
+  <script>
+    document.getElementById('theme-btn')?.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('fx-theme', next);
+    });
+  </script>
+</body>
+</html>

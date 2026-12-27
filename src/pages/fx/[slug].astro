@@ -1,0 +1,227 @@
+---
+import Base from '../../layouts/Base.astro';
+import EffectCard from '../../components/EffectCard.astro';
+import { EFFECTS } from '../../lib/data';
+import { CATS } from '../../lib/types';
+export function getStaticPaths() {
+  return EFFECTS.map((fx) => ({ params: { slug: fx.slug }, props: { fx } }));
+}
+const { fx } = Astro.props;
+const related = EFFECTS.filter((e) => e.slug !== fx.slug && e.category === fx.category)
+  .concat(EFFECTS.filter((e) => e.slug !== fx.slug && e.category !== fx.category)).slice(0, 3);
+const stars = '★'.repeat(fx.difficulty) + '☆'.repeat(3 - fx.difficulty);
+---
+<Base title={`${fx.title} — 动效实验室 MotionFX Lab`} desc={fx.desc}>
+  <article class="pt-8" data-slug={fx.slug}>
+    <p class="text-sm" style="color:var(--muted)">
+      <a href="/fx/" class="underline">特效库</a> / {CATS[fx.category].label} / {fx.date}
+    </p>
+    <h1 class="mt-2 text-3xl font-black leading-tight sm:text-4xl">{fx.title}</h1>
+    <p class="mt-1 text-xs font-bold tracking-widest" style="color:var(--muted)">{fx.en.toUpperCase()} · 难度 {stars} · 性能风险 {fx.perfRisk}</p>
+    <p class="mt-3 max-w-3xl leading-relaxed" style="color:var(--muted)">{fx.desc}</p>
+    <div class="mt-3 flex flex-wrap gap-1.5">{fx.tags.map((t) => <span class="chip">{t}</span>)}</div>
+
+    <!-- 预览 + 调参 -->
+    <div class="mt-6 grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div class="preview-box h-[52svh] min-h-[380px] lg:h-[560px]">
+        <div id="stage" class="stage"></div>
+        <div class="absolute right-3 top-3 flex items-center gap-2">
+          <span id="fps" class="rounded-full px-3 py-1 text-xs font-bold" style="background:rgba(0,0,0,.65);color:var(--accent)">FPS --</span>
+          <button id="fullscreen" class="rounded-full px-3 py-1 text-xs font-bold text-white" style="background:rgba(0,0,0,.65)">全屏</button>
+        </div>
+        <p id="stage-loading" class="absolute inset-0 grid place-items-center text-sm text-zinc-400">特效加载中…</p>
+      </div>
+
+      <aside class="card h-fit p-5">
+        <h2 class="font-black">调参面板</h2>
+        <div id="params" class="mt-4 space-y-4"></div>
+        <div class="mt-5 space-y-2">
+          <button id="copy" class="btn-accent w-full px-4 py-3 text-sm">复制单文件代码（带当前参数）</button>
+          <button id="reset" class="btn-ghost w-full px-4 py-2.5 text-sm">恢复默认参数</button>
+          <p id="copy-msg" class="hidden text-center text-xs font-bold" style="color:var(--accent)">已复制，粘贴成 .html 就能跑</p>
+        </div>
+        {fx.slug === 'bar-race' && (
+          <button id="toggle-play" class="btn-ghost mt-2 w-full px-4 py-2.5 text-sm">播放 / 暂停</button>
+        )}
+        {fx.slug === 'split-text' && (
+          <button id="replay" class="btn-ghost mt-2 w-full px-4 py-2.5 text-sm">重播入场</button>
+        )}
+        {fx.dataHint && (
+          <div class="mt-5" style="border-top:1px solid var(--border);padding-top:16px">
+            <h3 class="text-sm font-black">换成你的{fx.slug === 'split-text' ? '文字' : '数据'}</h3>
+            <p class="mt-1.5 text-xs leading-relaxed" style="color:var(--muted)">{fx.dataHint}</p>
+            {fx.slug === 'split-text'
+              ? <input id="custom-input" class="mt-2.5 w-full rounded-xl px-3 py-2.5 text-sm outline-none"
+                  style="background:var(--surface2);border:1px solid var(--border);color:var(--text)"
+                  placeholder="输入你的标题" maxlength="40" />
+              : <textarea id="custom-input" rows="4" class="mt-2.5 w-full rounded-xl px-3 py-2.5 font-mono text-xs outline-none"
+                  style="background:var(--surface2);border:1px solid var(--border);color:var(--text)"
+                  placeholder={'[{"name":"甲","value":120},{"name":"乙","value":90}]'}></textarea>}
+            <button id="apply-custom" class="btn-ghost mt-2 w-full px-4 py-2.5 text-sm">应用</button>
+            <p id="custom-msg" class="mt-2 hidden text-xs font-bold"></p>
+          </div>
+        )}
+      </aside>
+    </div>
+
+    <!-- 性能卡 -->
+    <section class="card mt-6 p-5 sm:p-6">
+      <h2 class="font-black">性能卡</h2>
+      <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div><dt style="color:var(--muted)">当前设备实时帧率</dt><dd id="perf-fps" class="mt-0.5 text-lg font-extrabold">--</dd></div>
+        <div><dt style="color:var(--muted)">验收线</dt><dd class="mt-0.5 font-bold">桌面 ≥55fps · 手机 ≥30fps</dd></div>
+        <div><dt style="color:var(--muted)">降级手段</dt><dd class="mt-0.5 font-bold">{fx.degrade}</dd></div>
+        <div><dt style="color:var(--muted)">真机实测</dt><dd class="mt-0.5 font-bold">待真机验证（上线后补数，不吹）</dd></div>
+      </dl>
+    </section>
+
+    <!-- 拆解 -->
+    <section class="mt-8 max-w-3xl">
+      <h2 class="text-2xl font-black">拆解</h2>
+      {fx.breakdown.map((para) => (
+        <p class="mt-4 leading-[1.9]" style="color:var(--muted)">{para}</p>
+      ))}
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-2xl font-black">相关特效</h2>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {related.map((r) => <EffectCard fx={r} />)}
+      </div>
+    </section>
+  </article>
+</Base>
+
+<script type="application/json" id="fx-meta" set:html={JSON.stringify({ slug: fx.slug, params: fx.params })}></script>
+<script>
+  import type { EffectHandle, EffectModule, Params } from '../../lib/types';
+  const meta = JSON.parse(document.getElementById('fx-meta')!.textContent!);
+  const slug: string = meta.slug;
+  const defaults = (m: typeof meta): Params => Object.fromEntries(m.params.map((x: any) => [x.key, x.def]));
+  const stage = document.getElementById('stage')!;
+  const fpsEl = document.getElementById('fps')!;
+  const perfFps = document.getElementById('perf-fps')!;
+  let params: Params = defaults(meta);
+  let handle: EffectHandle | null = null;
+  let mod: EffectModule | null = null;
+
+  const loaders: Record<string, () => Promise<EffectModule>> = {
+    'particle-nebula': () => import('../../effects/particle-nebula'),
+    'text-particles': () => import('../../effects/text-particles'),
+    'bar-race': () => import('../../effects/bar-race'),
+    'realtime-dashboard': () => import('../../effects/realtime-dashboard'),
+    'magnetic-cursor': () => import('../../effects/magnetic-cursor'),
+    'split-text': () => import('../../effects/split-text'),
+  };
+
+  // 调参面板
+  const box = document.getElementById('params')!;
+  const controls = new Map<string, HTMLInputElement | HTMLSelectElement>();
+  const valEls = new Map<string, HTMLElement>();
+  for (const def of meta.params) {
+    const row = document.createElement('div');
+    const head = document.createElement('div');
+    head.className = 'flex items-center justify-between text-sm';
+    head.innerHTML = `<label class="font-bold">${def.label}</label>`;
+    const val = document.createElement('span');
+    val.style.color = 'var(--muted)';
+    head.appendChild(val);
+    row.appendChild(head);
+    let input: HTMLInputElement | HTMLSelectElement;
+    if (def.type === 'select') {
+      input = document.createElement('select');
+      input.className = 'mt-1.5 w-full rounded-xl px-3 py-2.5 text-sm outline-none';
+      input.style.cssText = 'background:var(--surface2);border:1px solid var(--border);color:var(--text)';
+      def.options!.forEach((o) => {
+        const opt = document.createElement('option');
+        opt.value = o.value; opt.textContent = o.label;
+        input.appendChild(opt);
+      });
+    } else if (def.type === 'color') {
+      input = document.createElement('input');
+      input.type = 'color';
+      input.className = 'mt-1.5 h-10 w-full cursor-pointer rounded-xl';
+      input.style.cssText = 'background:var(--surface2);border:1px solid var(--border)';
+    } else if (def.type === 'toggle') {
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'mt-2 h-5 w-5';
+    } else {
+      input = document.createElement('input');
+      input.type = 'range';
+      input.min = String(def.min); input.max = String(def.max); input.step = String(def.step);
+      input.className = 'mt-1.5 w-full';
+    }
+    row.appendChild(input);
+    box.appendChild(row);
+    controls.set(def.key, input);
+    valEls.set(def.key, val);
+    const sync = () => {
+      const v = params[def.key];
+      if (def.type === 'toggle') (input as HTMLInputElement).checked = Boolean(v);
+      else input.value = String(v);
+      val.textContent = def.type === 'toggle' ? (v ? '开' : '关')
+        : def.type === 'select' ? def.options!.find((o) => o.value === v)?.label ?? String(v)
+        : `${v}${def.unit ?? ''}`;
+    };
+    sync();
+    input.addEventListener('input', () => {
+      if (def.type === 'toggle') params[def.key] = (input as HTMLInputElement).checked;
+      else if (def.type === 'range') params[def.key] = Number(input.value);
+      else params[def.key] = input.value;
+      sync();
+      handle?.update({ ...params });
+    });
+    (input as any)._sync = sync;
+  }
+  // 特效内部改参（如点击切换形状）回写面板
+  stage.addEventListener('fx-param', (e) => {
+    const { key, value } = (e as CustomEvent).detail;
+    params[key] = value;
+    (controls.get(key) as any)?._sync?.();
+  });
+
+  const io = new IntersectionObserver(async ([e]) => {
+    if (!e.isIntersecting || handle) return;
+    io.disconnect();
+    mod = await loaders[slug]();
+    document.getElementById('stage-loading')?.remove();
+    handle = mod.mount(stage, { ...params }, (fps) => {
+      fpsEl.textContent = fps ? `FPS ${fps}` : '静态降级';
+      perfFps.textContent = fps ? `${fps} fps` : '静态降级（reduced-motion）';
+    });
+  }, { threshold: 0.05 });
+  io.observe(stage);
+
+  document.getElementById('copy')!.addEventListener('click', async () => {
+    if (!mod) mod = await loaders[slug]();
+    await navigator.clipboard.writeText(mod.snippet({ ...params }));
+    const msg = document.getElementById('copy-msg')!;
+    msg.classList.remove('hidden');
+    setTimeout(() => msg.classList.add('hidden'), 2600);
+  });
+  document.getElementById('reset')!.addEventListener('click', () => {
+    params = defaults(meta);
+    controls.forEach((c) => (c as any)._sync?.());
+    handle?.update({ ...params });
+  });
+  document.getElementById('fullscreen')!.addEventListener('click', () => {
+    stage.parentElement?.requestFullscreen?.().catch(() => {});
+  });
+  document.getElementById('toggle-play')?.addEventListener('click', () => handle?.action?.('toggle-play'));
+  document.getElementById('replay')?.addEventListener('click', () => handle?.action?.('replay'));
+  document.getElementById('apply-custom')?.addEventListener('click', () => {
+    const input = document.getElementById('custom-input') as HTMLInputElement | HTMLTextAreaElement;
+    const msg = document.getElementById('custom-msg')!;
+    msg.classList.remove('hidden');
+    try {
+      if (slug === 'split-text') handle?.action?.('custom-text', input.value);
+      else handle?.action?.('custom-data', JSON.parse(input.value));
+      msg.textContent = '已应用';
+      msg.style.color = 'var(--accent)';
+    } catch (err) {
+      msg.textContent = err instanceof Error ? err.message : '格式不对，检查一下再试';
+      msg.style.color = '#f87171';
+    }
+  });
+</script>

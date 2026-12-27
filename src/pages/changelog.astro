@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import { CHANGELOG, EFFECTS } from '../lib/data';
+---
+<Base title="更新日志 — 动效实验室 MotionFX Lab">
+  <section class="max-w-3xl pt-10">
+    <h1 class="text-3xl font-black sm:text-4xl">更新日志</h1>
+    <p class="mt-2 text-sm sm:text-base" style="color:var(--muted)">每天新增或打磨一个特效，这里是流水账。当前共 {EFFECTS.length} 个特效。</p>
+    <div class="mt-8 space-y-8">
+      {CHANGELOG.map((day) => (
+        <div class="card p-5 sm:p-6">
+          <h2 class="font-black" style="color:var(--accent)">{day.date}</h2>
+          <ul class="mt-3 space-y-2 leading-relaxed" style="color:var(--muted)">
+            {day.items.map((it) => <li>· {it}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>

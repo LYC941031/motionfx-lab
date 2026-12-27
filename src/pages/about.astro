@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="关于 — 动效实验室 MotionFX Lab">
+  <section class="max-w-3xl pt-10">
+    <h1 class="text-3xl font-black sm:text-4xl">关于动效实验室</h1>
+    <p class="mt-5 leading-[1.9]" style="color:var(--muted)">
+      动效实验室（MotionFX Lab）是一个前端动效实验站：Three.js 场景、高级图表动态、交互动画，每天新增或打磨一个特效。
+      和只展示效果的作品集不同，这里每个特效都带<strong style="color:var(--text)">调参面板</strong>（改完即时生效）、
+      <strong style="color:var(--text)">一键复制的单文件代码</strong>（参数自动带入，粘贴成 .html 就能跑）和
+      <strong style="color:var(--text)">实时帧率</strong>（性能卡写明降级手段，不吹效果）。
+    </p>
+    <h2 class="mt-10 text-2xl font-black">三条纪律</h2>
+    <ul class="mt-4 space-y-3 leading-relaxed" style="color:var(--muted)">
+      <li><strong style="color:var(--text)">帧率实测：</strong>桌面目标 ≥55fps、手机 ≥30fps；DPR 封顶、离屏停帧、reduced-motion 静态降级是标配。</li>
+      <li><strong style="color:var(--text)">复制即用：</strong>复制的代码是完整单文件，CDN 引入依赖，不用装包、不用改配置。</li>
+      <li><strong style="color:var(--text)">手机能看：</strong>所有特效触摸可交互，没有 hover 独占；预览区始终深色，方便看清光效。</li>
+    </ul>
+    <h2 class="mt-10 text-2xl font-black">技术栈</h2>
+    <p class="mt-4 leading-[1.9]" style="color:var(--muted)">
+      Astro 5 + TypeScript + Tailwind CSS 4 静态生成；Three.js 0.188.0（WebGL2）、ECharts 6.1.0（按需引入）、
+      GSAP 3.15.1（全部插件已免费）。每个特效独立 chunk 懒加载，不拖全站。部署在 Cloudflare，零成本运行。
+    </p>
+    <h2 class="mt-10 text-2xl font-black">作者</h2>
+    <p class="mt-4 leading-[1.9]" style="color:var(--muted)">
+      前端开发出身，独立做 <a class="underline" href="https://aiunlockhub.com">AI Unlock Hub</a>。
+      这个实验室是每天练手和沉淀组件的地方，代码 MIT 开源，复制去用不用打招呼，留个出处更开心。
+    </p>
+  </section>
+</Base>
