@@ -118,9 +118,31 @@ export const EFFECTS: EffectMeta[] = [
     ],
     degrade: '纯 transform；resize 防抖重拆；reduced-motion 直接显示',
   },
+  {
+    slug: 'glass-refraction', title: '玻璃折射 · 色散边缘光', en: 'Glass Refraction',
+    category: 'three', difficulty: 3, perfRisk: '中', date: '2026-12-28',
+    desc: '玻璃球/扭结/宝石悬浮在流动色团前，背景被折射扭曲、边缘带色散彩边。可拖拽旋转，松手带惯性。',
+    tags: ['Three.js', 'Shader', '折射', 'RenderTarget'],
+    params: [
+      { key: 'shape', label: '形状', type: 'select', def: 'sphere', options: [
+        { value: 'sphere', label: '玻璃球' }, { value: 'knot', label: '扭结' }, { value: 'gem', label: '宝石切面' }] },
+      { key: 'refraction', label: '折射强度', type: 'range', min: 0, max: 0.3, step: 0.01, def: 0.12 },
+      { key: 'chroma', label: '色散', type: 'range', min: 0, max: 30, step: 1, def: 12 },
+      { key: 'edge', label: '边缘光', type: 'range', min: 0, max: 1.5, step: 0.05, def: 0.55 },
+      { key: 'speed', label: '自转速度', type: 'range', min: 0, max: 2, step: 0.1, def: 0.5 },
+      { key: 'color', label: '染色', type: 'color', def: '#ffd60a' },
+    ],
+    breakdown: [
+      '原理：不用 MeshPhysicalMaterial 的 transmission（贵、还要环境贴图），而是把背景先渲染到一张 RenderTarget 纹理，玻璃的 fragment shader 用屏幕 UV 加法线方向的偏移去采样这张背景——偏移量就是折射强度。RGB 三个通道用略不同的偏移量采样，边缘就出现彩色色散；菲涅尔项（视线与法线夹角越大越亮）给出玻璃边缘光，再叠一个高光点。背景故意带网格线，折射扭曲一眼可见。',
+      '坑一：采样 UV 必须用裁剪空间坐标除以 w 还原，不能用物体自身 uv，否则玻璃一动折射就跟着贴图走；坑二：背景要画两遍（一遍进 RenderTarget 给玻璃采样、一遍上屏），第二遍画完玻璃时要关 autoClear，否则清屏把背景抹掉；坑三：宝石切面用 IcosahedronGeometry 细节 0，法线是面法线，折射会一块一块跳——这正是切面感，别平滑它。',
+      '降级：DPR 桌面封顶 2、手机 1.5，且手机上 RenderTarget 再减半分辨率（折射采样本来就糊，看不出差别）；离屏与切后台停 rAF；prefers-reduced-motion 只渲染一帧，调参仍即时重绘。换成你的背景：把背景 shader 换成你的场景渲染进同一张 RenderTarget 即可，玻璃 shader 不用改。',
+    ],
+    degrade: 'DPR 封顶 2/1.5；手机折射纹理半分辨率；离屏停 rAF；reduced-motion 静态帧',
+  },
 ];
 
 export const bySlug = (slug: string) => EFFECTS.find((e) => e.slug === slug);
 export const CHANGELOG = [
+  { date: '2026-12-28', items: ['新增特效：玻璃折射 · 色散边缘光（Three.js，RenderTarget 折射 + 色散 + 菲涅尔边缘光，可拖拽旋转）'] },
   { date: '2026-12-27', items: ['站点首版上线：骨架 + 首发 6 个特效（Three.js 2 / 图表 2 / 交互 2）', '调参面板、复制单文件代码、FPS 实时显示、性能卡全线标配'] },
 ];
