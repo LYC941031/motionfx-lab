@@ -139,10 +139,32 @@ export const EFFECTS: EffectMeta[] = [
     ],
     degrade: 'DPR 封顶 2/1.5；手机折射纹理半分辨率；离屏停 rAF；reduced-motion 静态帧',
   },
+  {
+    slug: 'treemap-drilldown', title: '矩形树图 · 点击下钻', en: 'Treemap Drilldown',
+    category: 'chart', difficulty: 2, perfRisk: '低', date: '2026-12-30',
+    desc: '一块面积看清层级占比：点任意色块放大下钻到子级，底部面包屑一键返回上级。可粘贴你自己的层级 JSON。',
+    tags: ['原创布局', '树图', '下钻', '占比', '可换数据'],
+    params: [
+      { key: 'leafDepth', label: '展开层数', type: 'range', min: 1, max: 3, step: 1, def: 2 },
+      { key: 'gap', label: '色块间隙', type: 'range', min: 0, max: 6, step: 1, def: 2, unit: 'px' },
+      { key: 'duration', label: '下钻动画', type: 'range', min: 0, max: 1500, step: 100, def: 700, unit: 'ms' },
+      { key: 'labels', label: '数值标签', type: 'toggle', def: true },
+      { key: 'drill', label: '点击下钻', type: 'toggle', def: true },
+      { key: 'color', label: '主色', type: 'color', def: '#ffd60a' },
+    ],
+    dataHint: '粘贴层级 JSON：[{"name":"类目","children":[{"name":"子项","value":120}]}]，叶子节点带 value。点「应用」生效。',
+    breakdown: [
+      '原理：矩形树图把层级数据按数值切分面积——父级面积等于子级之和，一眼看清谁占大头。本页不用图表库，自己实现 Squarified Treemap 布局算法：把子项按面积从大到小排，每次往当前行里加一块、比较「最差长宽比」，变差就换行切分，让色块尽量接近正方形而不是细长条。色块是绝对定位的 DOM，下钻就是换一层数据重排，CSS transition 让位置和大小平滑过渡；底部面包屑记录路径，点任意一级返回。',
+      '坑一：叶子 value 必须为正数，0 或负数会切出负面积，自定义数据入口做了递归校验并明确报错、不清空当前图；坑二：层级越深色块越小，展开层数默认只到第 2 层、更深的点进去才展开，标签也按色块尺寸自动隐藏，避免挤成一团；坑三：子级颜色按深度逐级压暗，层级关系不用图例也能读。',
+      '实用性：营收构成、磁盘占用、预算分配、流量来源——凡是「总量拆到类目再拆到子项」的数据都能直接换。纯 DOM 零依赖，整页 JS 只有几 KB，手机无压力；reduced-motion 时下钻动画时长归零、直接到位。',
+    ],
+    degrade: '纯 DOM 零依赖；标签按尺寸避让；reduced-motion 下钻无动画',
+  },
 ];
 
 export const bySlug = (slug: string) => EFFECTS.find((e) => e.slug === slug);
 export const CHANGELOG = [
+  { date: '2026-12-30', items: ['新增特效：矩形树图 · 点击下钻（图表，面积看占比、点击放大下钻、面包屑返回，可粘贴层级 JSON）'] },
   { date: '2026-12-29', items: ['打磨日 · 可发现性：新增自动生成的 sitemap.xml（随特效清单更新）+ robots 指向，全站补 canonical 与 OG/Twitter 分享元信息；首页「最新特效」与特效库改为按日期倒序，最新特效置顶'] },
   { date: '2026-12-28', items: ['新增特效：玻璃折射 · 色散边缘光（Three.js，RenderTarget 折射 + 色散 + 菲涅尔边缘光，可拖拽旋转）'] },
   { date: '2026-12-27', items: ['站点首版上线：骨架 + 首发 6 个特效（Three.js 2 / 图表 2 / 交互 2）', '调参面板、复制单文件代码、FPS 实时显示、性能卡全线标配'] },
