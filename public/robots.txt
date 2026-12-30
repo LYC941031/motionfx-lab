@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://fx.aiunlockhub.com/sitemap.xml

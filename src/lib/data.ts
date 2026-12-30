@@ -143,6 +143,7 @@ export const EFFECTS: EffectMeta[] = [
 
 export const bySlug = (slug: string) => EFFECTS.find((e) => e.slug === slug);
 export const CHANGELOG = [
+  { date: '2026-12-29', items: ['打磨日 · 可发现性：新增自动生成的 sitemap.xml（随特效清单更新）+ robots 指向，全站补 canonical 与 OG/Twitter 分享元信息；首页「最新特效」与特效库改为按日期倒序，最新特效置顶'] },
   { date: '2026-12-28', items: ['新增特效：玻璃折射 · 色散边缘光（Three.js，RenderTarget 折射 + 色散 + 菲涅尔边缘光，可拖拽旋转）'] },
   { date: '2026-12-27', items: ['站点首版上线：骨架 + 首发 6 个特效（Three.js 2 / 图表 2 / 交互 2）', '调参面板、复制单文件代码、FPS 实时显示、性能卡全线标配'] },
 ];

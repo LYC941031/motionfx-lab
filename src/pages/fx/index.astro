@@ -4,6 +4,7 @@ import EffectCard from '../../components/EffectCard.astro';
 import { EFFECTS } from '../../lib/data';
 import { CATS, type Category } from '../../lib/types';
 const cats = Object.keys(CATS) as Category[];
+const sorted = [...EFFECTS].sort((a, b) => b.date.localeCompare(a.date));
 ---
 <Base title="特效库 — 动效实验室 MotionFX Lab">
   <section class="pt-8">
@@ -21,7 +22,7 @@ const cats = Object.keys(CATS) as Category[];
         style="background:var(--surface);border:1px solid var(--border);color:var(--text)" />
     </div>
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" id="grid">
-      {EFFECTS.map((fx) => (
+      {sorted.map((fx) => (
         <div data-card data-cat={fx.category}
              data-text={`${fx.title} ${fx.en} ${fx.tags.join(' ')} ${fx.desc}`.toLowerCase()}>
           <EffectCard fx={fx} />
