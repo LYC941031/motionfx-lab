@@ -16,7 +16,7 @@ export const EFFECTS: EffectMeta[] = [
     ],
     breakdown: [
       '原理：用 THREE.Points 一次绘制全部粒子（一个 draw call），每个粒子保存「家位置」和速度。每一帧在 CPU 上做三件事：向家位置的弹簧力、绕中心旋转的切向力、鼠标位置的引力（带距离衰减），速度加阻尼后积分位置。8000 粒子的 CPU 更新在中档手机上约占 1–2ms/帧，这是它不用 shader 也能跑满帧的原因。',
-      '坑一：鼠标坐标要先反投影到 z=0 平面，否则引力点和视觉位置对不上；坑二：粒子数改动需要重建 BufferGeometry，调参面板对 count 做了防抖重建，其余参数只改 uniform/材质属性即时生效；坑三：PointsMaterial 的 size 受 DPR 影响，sizeAttenuation 打开后远近有别，星云感主要来自这个。',
+      '坑一：鼠标坐标要先反投影到 z=0 平面，否则引力点和视觉位置对不上；坑二：粒子数改动需要重建 BufferGeometry，调参面板对 count 做了防抖重建，其余参数只改 uniform/材质属性即时生效；坑三：PointsMaterial 不带 map 时粒子是方块，必须给一张 canvas 径向渐变的圆形柔光贴图（2026-12-31 实测修复）；size 受 DPR 影响，sizeAttenuation 打开后远近有别，星云感主要来自这个。',
       '降级：DPR 桌面封顶 2、手机 1.5；手机默认粒子数减半（面板仍可手动拉满，帧率掉了自己负责）；离屏与切后台自动停 rAF；prefers-reduced-motion 只渲染一帧静态星云。',
     ],
     degrade: 'DPR 封顶 2/1.5；手机粒子减半；离屏停 rAF；reduced-motion 静态帧',
@@ -55,7 +55,7 @@ export const EFFECTS: EffectMeta[] = [
     dataHint: '粘贴 JSON：[{"name":"甲","value":120},...] 为单帧；或 [[帧1...],[帧2...]] 为多帧竞速。点「应用数据」生效。',
     breakdown: [
       '原理：ECharts 的 realtimeSort + universalTransition 是竞速图的核心——每帧只 setOption 新数据，排序动画和条形伸缩由引擎补间，不用自己写动画循环。帧推进用 setInterval，间隔 = 基础 1200ms ÷ 速度参数；切到后台自动暂停，避免回来时跳帧。',
-      '坑一：y 轴必须 inverse 且 animationDurationUpdate 与帧间隔对齐，否则条形互相穿插时闪烁；坑二：数据帧里类目集合要一致，缺失类目补 0，否则条形会消失而不是缩短；坑三：自定义数据只做 JSON.parse + 结构校验，校验失败明确报错、不清空当前图。',
+      '坑一：y 轴类目必须固定全名单、每帧只换数值，realtimeSort 自己负责排序动画——每帧改 yAxis.data 会让标签和条形各自动画、互相穿插重叠（2026-12-31 实测修复）；animationDurationUpdate 与帧间隔对齐；坑二：数据帧里类目集合要一致，缺失类目按 0 处理；坑三：自定义数据只做 JSON.parse + 结构校验，校验失败明确报错、不清空当前图。',
       '实用性：这是离业务最近的特效——年度销售排名、城市 GDP、涨粉竞速，换数据即成片。性能上单图 Canvas 绘制，手机无压力；reduced-motion 时直接停在最后一帧。',
     ],
     degrade: '单图 Canvas；后台暂停推进；reduced-motion 停末帧',
@@ -164,6 +164,7 @@ export const EFFECTS: EffectMeta[] = [
 
 export const bySlug = (slug: string) => EFFECTS.find((e) => e.slug === slug);
 export const CHANGELOG = [
+  { date: '2026-12-31', items: ['打磨日 · 复制代码逐份实测：8 个特效的单文件代码逐份在无头 Chrome 打开验证（控制台零报错），修复实测发现的 4 处——大屏复制版图例溢出遮挡柱状图、竞速图标签与条形穿插重叠（类目轴改固定名单）、粒子星云与文字粒子是方块粒子（改圆形柔光贴图）、文字粒子聚拢太散字形糊（弹簧刚度 5→9）；站内版同源一并修复'] },
   { date: '2026-12-30', items: ['新增特效：矩形树图 · 点击下钻（图表，面积看占比、点击放大下钻、面包屑返回，可粘贴层级 JSON）'] },
   { date: '2026-12-29', items: ['打磨日 · 可发现性：新增自动生成的 sitemap.xml（随特效清单更新）+ robots 指向，全站补 canonical 与 OG/Twitter 分享元信息；首页「最新特效」与特效库改为按日期倒序，最新特效置顶'] },
   { date: '2026-12-28', items: ['新增特效：玻璃折射 · 色散边缘光（Three.js，RenderTarget 折射 + 色散 + 菲涅尔边缘光，可拖拽旋转）'] },

@@ -5,6 +5,20 @@ export const cappedDpr = () => Math.min(window.devicePixelRatio || 1, isMobile()
 export const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** 圆形柔光粒子贴图（canvas 径向渐变）：PointsMaterial 不带 map 时粒子是方块 */
+export function softDotCanvas(size = 64) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,.85)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, size, size);
+  return c;
+}
+
 export class FpsMeter {
   private frames = 0;
   private last = performance.now();

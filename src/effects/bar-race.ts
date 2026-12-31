@@ -24,7 +24,10 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
   const fpsLoop = (t: number) => { meter.tick(t); raf = requestAnimationFrame(fpsLoop); };
   raf = requestAnimationFrame(fpsLoop);
   const render = () => {
-    const frame = [...frames[idx]].sort((a, b) => a.value - b.value).slice(-Number(params.topN));
+    // 类目轴固定全名单、只换数值：realtimeSort 负责排序动画，
+    // 每帧改 yAxis.data 会让标签与条形各自动画、互相穿插重叠
+    const names = frames[0].map((d) => d.name);
+    const byName = new Map(frames[idx].map((d) => [d.name, d.value]));
     const interval = 1200 / Number(params.speed);
     chart.setOption({
       animationDuration: 0,
@@ -36,11 +39,11 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
       xAxis: { type: 'value', max: 'dataMax', axisLabel: { color: axisColor() },
         splitLine: { lineStyle: { color: splitColor() } } },
       yAxis: { type: 'category', inverse: true, max: Number(params.topN) - 1,
-        data: frame.map((d) => d.name),
+        data: names,
         axisLabel: { color: axisColor(), fontSize: 12 }, axisLine: { show: false }, axisTick: { show: false },
         animationDuration: 300, animationDurationUpdate: 300 },
       series: [{
-        type: 'bar', realtimeSort: true, data: frame.map((d) => d.value),
+        type: 'bar', realtimeSort: true, data: names.map((n) => byName.get(n) ?? 0),
         itemStyle: { color: String(params.color), borderRadius: [0, 6, 6, 0] },
         label: { show: Boolean(params.labels), position: 'right', color: axisColor(),
           valueAnimation: true, formatter: '{c}' },
@@ -104,15 +107,15 @@ const vals=NAMES.map((_,i)=>30+i*9+Math.random()*20),frames=[];
 for(let f=0;f<24;f++){NAMES.forEach((_,i)=>vals[i]=Math.max(5,vals[i]*(.94+Math.random()*.16)));
   frames.push(NAMES.map((name,i)=>({name,value:Math.round(vals[i])})));}
 const chart=echarts.init(document.getElementById('c'));let idx=0;
-function render(){const frame=[...frames[idx]].sort((a,b)=>a.value-b.value).slice(-P.topN);
+function render(){const byName=new Map(frames[idx].map(d=>[d.name,d.value]));
   chart.setOption({animationDuration:0,animationDurationUpdate:Math.min(1200/P.speed,1000),
     animationEasing:'linear',animationEasingUpdate:'linear',
     grid:{left:8,right:56,top:34,bottom:8,containLabel:true},
     title:{text:'第 '+(idx+1)+' / '+frames.length+' 期',left:8,top:4,textStyle:{color:'#a1a1aa',fontSize:13}},
     xAxis:{type:'value',max:'dataMax',axisLabel:{color:'#a1a1aa'},splitLine:{lineStyle:{color:'rgba(255,255,255,.08)'}}},
-    yAxis:{type:'category',inverse:true,max:P.topN-1,data:frame.map(d=>d.name),
+    yAxis:{type:'category',inverse:true,max:P.topN-1,data:NAMES,
       axisLabel:{color:'#a1a1aa'},axisLine:{show:false},axisTick:{show:false}},
-    series:[{type:'bar',realtimeSort:true,data:frame.map(d=>d.value),
+    series:[{type:'bar',realtimeSort:true,data:NAMES.map(n=>byName.get(n)||0),
       itemStyle:{color:P.color,borderRadius:[0,6,6,0]},
       label:{show:P.labels,position:'right',color:'#a1a1aa',valueAnimation:true}}]});}
 render();setInterval(()=>{idx=(idx+1)%frames.length;render();},1200/P.speed);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { cappedDpr, isMobile, rafLoop } from '../lib/perf';
+import { cappedDpr, isMobile, rafLoop, softDotCanvas } from '../lib/perf';
 import type { EffectModule, Params } from '../lib/types';
 
 const SHAPES = ['fx', 'heart', 'star'];
@@ -57,7 +57,8 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
   camera.position.z = 10;
   const material = new THREE.PointsMaterial({
-    size: Number(params.size) * 0.04, color: String(params.color),
+    size: Number(params.size) * 0.075, color: String(params.color),
+    map: new THREE.CanvasTexture(softDotCanvas()),
     transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   let points: THREE.Points | null = null;
@@ -108,7 +109,7 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
     const repel = Number(params.repel) * 22;
     for (let i = 0; i < count; i++) {
       const ix = i * 3;
-      let ax = (target[ix] - pos[ix]) * 5, ay = (target[ix + 1] - pos[ix + 1]) * 5, az = (target[ix + 2] - pos[ix + 2]) * 5;
+      let ax = (target[ix] - pos[ix]) * 9, ay = (target[ix + 1] - pos[ix + 1]) * 9, az = (target[ix + 2] - pos[ix + 2]) * 9;
       const dx = pos[ix] - mouse.x, dy = pos[ix + 1] - mouse.y;
       const d2 = dx * dx + dy * dy + 0.25;
       if (d2 < 4) { const f = repel / d2; ax += dx * f; ay += dy * f; }
@@ -126,7 +127,7 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
       const shapeChanged = np.shape !== params.shape;
       const countChanged = np.count !== params.count;
       params = { ...np };
-      material.size = Number(params.size) * 0.04;
+      material.size = Number(params.size) * 0.075;
       material.color.set(String(params.color));
       if (countChanged) { clearTimeout(timer); timer = window.setTimeout(() => build(String(params.shape)), 180); }
       else if (shapeChanged) target = sampleShape(String(params.shape), count);
@@ -169,13 +170,17 @@ const N=innerWidth<768?P.count*.6:P.count;
 let target=sample(P.shape,N);const pos=new Float32Array(N*3),vel=new Float32Array(N*3);
 for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*14;pos[i*3+1]=(Math.random()-.5)*8;}
 const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-scene.add(new THREE.Points(geo,new THREE.PointsMaterial({size:P.size*.04,color:P.color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})));
+const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(.4,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+scene.add(new THREE.Points(geo,new THREE.PointsMaterial({size:P.size*.075,color:P.color,map:dot,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})));
 const mouse=new THREE.Vector3(999,999,0),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,0,1),0);
 addEventListener('pointermove',e=>{ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);ray.ray.intersectPlane(plane,mouse);});
 addEventListener('click',()=>{P.shape=SHAPES[(SHAPES.indexOf(P.shape)+1)%3];target=sample(P.shape,N);});
 let prev=performance.now();
 (function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-prev)/1000);prev=now;
-  for(let i=0;i<N;i++){const ix=i*3;let ax=(target[ix]-pos[ix])*5,ay=(target[ix+1]-pos[ix+1])*5,az=(target[ix+2]-pos[ix+2])*5;
+  for(let i=0;i<N;i++){const ix=i*3;let ax=(target[ix]-pos[ix])*9,ay=(target[ix+1]-pos[ix+1])*9,az=(target[ix+2]-pos[ix+2])*9;
     const dx=pos[ix]-mouse.x,dy=pos[ix+1]-mouse.y,d2=dx*dx+dy*dy+.25;
     if(d2<4){const f=P.repel*22/d2;ax+=dx*f;ay+=dy*f;}
     vel[ix]=(vel[ix]+ax*dt)*.86;vel[ix+1]=(vel[ix+1]+ay*dt)*.86;vel[ix+2]=(vel[ix+2]+az*dt)*.86;

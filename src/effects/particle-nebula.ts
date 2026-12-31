@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { cappedDpr, isMobile, rafLoop } from '../lib/perf';
+import { cappedDpr, isMobile, rafLoop, softDotCanvas } from '../lib/perf';
 import type { EffectModule, Params } from '../lib/types';
 
 export const mount: EffectModule['mount'] = (el, p, onFps) => {
@@ -12,7 +12,8 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
   camera.position.z = 10;
   const material = new THREE.PointsMaterial({
-    size: Number(params.size) * 0.045, color: String(params.color),
+    size: Number(params.size) * 0.085, color: String(params.color),
+    map: new THREE.CanvasTexture(softDotCanvas()),
     transparent: true, opacity: 0.9, depthWrite: false,
     blending: THREE.AdditiveBlending, sizeAttenuation: true,
   });
@@ -82,7 +83,7 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
     update(np: Params) {
       const needRebuild = np.count !== params.count || np.spread !== params.spread;
       params = { ...np };
-      material.size = Number(params.size) * 0.045;
+      material.size = Number(params.size) * 0.085;
       material.color.set(String(params.color));
       if (needRebuild) { clearTimeout(rebuildTimer); rebuildTimer = window.setTimeout(build, 180); }
     },
@@ -116,7 +117,11 @@ for(let i=0;i<N;i++){const r=P.spread*Math.pow(Math.random(),.6),a=Math.random()
   home[i*3]=Math.cos(a)*r; home[i*3+1]=(Math.random()-.5)*P.spread*.45; home[i*3+2]=Math.sin(a)*r;
   pos.set(home.subarray(i*3,i*3+3),i*3);}
 const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-scene.add(new THREE.Points(geo,new THREE.PointsMaterial({size:P.size*.045,color:P.color,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending})));
+const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(.4,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+scene.add(new THREE.Points(geo,new THREE.PointsMaterial({size:P.size*.085,color:P.color,map:dot,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending})));
 const mouse=new THREE.Vector3(999,999,0), ray=new THREE.Raycaster(), plane=new THREE.Plane(new THREE.Vector3(0,0,1),0);
 addEventListener('pointermove',e=>{ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);ray.ray.intersectPlane(plane,mouse);});
 let angle=0,prev=performance.now();

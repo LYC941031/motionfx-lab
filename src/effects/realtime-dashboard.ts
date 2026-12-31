@@ -105,8 +105,8 @@ export const snippet: EffectModule['snippet'] = (p) => `<!doctype html>
 <!-- 实时流式大屏 · 多图联动 — 动效实验室 MotionFX Lab (MIT)。把 gen() 换成你的接口数据 -->
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>实时大屏</title><style>body{margin:0;background:#0c0c0e;color:#a1a1aa;font-family:system-ui}
-.grid{display:grid;grid-template-columns:2fr 1fr;gap:8px;padding:8px;height:calc(100vh - 16px)}
-#c3{grid-column:1/-1}div{min-height:140px}</style>
+.grid{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:3fr 2fr;gap:8px;padding:8px;height:calc(100vh - 16px);box-sizing:border-box}
+#c3{grid-column:1/-1}.grid>div{min-height:0;min-width:0}</style>
 <script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"><\/script></head>
 <body><div class="grid"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div><script>
 const P={interval:${p.interval},points:${p.points},smooth:${p.smooth},color:'${p.color}'};
