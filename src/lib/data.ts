@@ -160,10 +160,33 @@ export const EFFECTS: EffectMeta[] = [
     ],
     degrade: '纯 DOM 零依赖；标签按尺寸避让；reduced-motion 下钻无动画',
   },
+  {
+    slug: 'flip-transition', title: 'Flip 转场 · 筛选打乱布局', en: 'FLIP Transition',
+    category: 'interaction', difficulty: 2, perfRisk: '低', date: '2027-01-01',
+    desc: '点筛选、打乱顺序、网格/列表互切，卡片不瞬移——用 FLIP 技术平滑飞到新位置，进出场带淡入淡出。列表动画的看家本领。',
+    tags: ['FLIP', 'WAAPI', '筛选', '布局动画', '零依赖'],
+    params: [
+      { key: 'duration', label: '动画时长', type: 'range', min: 200, max: 1400, step: 50, def: 650, unit: 'ms' },
+      { key: 'stagger', label: '逐张延迟', type: 'range', min: 0, max: 90, step: 5, def: 30, unit: 'ms' },
+      { key: 'ease', label: '缓动', type: 'select', def: 'spring', options: [
+        { value: 'spring', label: 'spring 轻弹' }, { value: 'smooth', label: 'smooth 顺滑' },
+        { value: 'bounce', label: 'bounce 弹跳' }, { value: 'linear', label: 'linear 线性' }] },
+      { key: 'scale', label: '缩放跟随尺寸', type: 'toggle', def: true },
+      { key: 'fade', label: '进出场淡入淡出', type: 'toggle', def: true },
+      { key: 'color', label: '主色', type: 'color', def: '#ffd60a' },
+    ],
+    breakdown: [
+      '原理：FLIP 是四个词的缩写——First 先记录每张卡片的旧位置（getBoundingClientRect），Last 直接把新布局应用上去（筛选隐藏、重排 DOM、网格切列表），Invert 再量新位置，用 transform 把卡片「倒回」旧位置的视觉状态，Play 最后把 transform 动画到 none。浏览器只做一次布局计算，动画全程只动 transform（合成层），所以几十张卡片一起飞也不掉帧。这也是 GSAP Flip 插件背后的同一套手法，本页零依赖手写，复制代码就是完整实现。',
+      '坑一：缩放要以左上角为 transform-origin，缩放比 = 旧宽高 ÷ 新宽高，网格切列表时卡片形状变化才不穿帮；关掉「缩放跟随」只平移，尺寸会瞬间跳变——调参面板里可以对比。坑二：被筛掉的卡片已经 display:none，没法原地淡出，做法是克隆一份绝对定位的「幽灵」在旧位置淡出再移除。坑三：动画中途再点筛选，先 cancel 掉所有进行中的动画再量位置，否则量到的是半路的视觉位置、卡片会漂移。',
+      '实用性：商品筛选、相册分类、看板拖拽排序、表格行重排——凡是「同一批元素换位置/换布局」的场景都是 FLIP 的主场，比给每个元素写绝对定位动画简单一个量级。reduced-motion 时直接切换不播动画；纯 transform + WAAPI，手机无压力。',
+    ],
+    degrade: '纯 transform 合成层动画；中途点击先取消再量位；reduced-motion 直接切换',
+  },
 ];
 
 export const bySlug = (slug: string) => EFFECTS.find((e) => e.slug === slug);
 export const CHANGELOG = [
+  { date: '2027-01-01', items: ['新增特效：Flip 转场 · 筛选打乱布局（交互，零依赖手写 FLIP：筛选/打乱/网格列表互切，卡片平滑飞到新位置）'] },
   { date: '2026-12-31', items: ['打磨日 · 复制代码逐份实测：8 个特效的单文件代码逐份在无头 Chrome 打开验证（控制台零报错），修复实测发现的 4 处——大屏复制版图例溢出遮挡柱状图、竞速图标签与条形穿插重叠（类目轴改固定名单）、粒子星云与文字粒子是方块粒子（改圆形柔光贴图）、文字粒子聚拢太散字形糊（弹簧刚度 5→9）；站内版同源一并修复'] },
   { date: '2026-12-30', items: ['新增特效：矩形树图 · 点击下钻（图表，面积看占比、点击放大下钻、面包屑返回，可粘贴层级 JSON）'] },
   { date: '2026-12-29', items: ['打磨日 · 可发现性：新增自动生成的 sitemap.xml（随特效清单更新）+ robots 指向，全站补 canonical 与 OG/Twitter 分享元信息；首页「最新特效」与特效库改为按日期倒序，最新特效置顶'] },
