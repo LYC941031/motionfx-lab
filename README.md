@@ -39,7 +39,7 @@ npm run preview  # 预览构建产物
 
 - Astro 5.18.2 + TypeScript 5.9.3 + Tailwind CSS 4.3.5（静态输出）
 - Three.js 0.188.0（WebGL2；WebGPU 只作实验，不押注）
-- ECharts 6.1.0（`echarts/core` 按需引入）
+- ECharts 6.1.0（`echarts/core` 按特效按需注册：每个图表特效只注册自己用到的图表/组件，标题与图例走 HTML 覆盖层）
 - GSAP 3.15.1（3.13 起全部插件免费，含 SplitText）
 - 部署：Cloudflare Workers Static Assets（`wrangler.toml`，项目名 `motionfx-lab`）
 
@@ -68,7 +68,7 @@ src/
 - DPR 封顶：桌面 2 / 手机 1.5
 - 离屏与切后台自动停 rAF / 停刷新
 - `prefers-reduced-motion` 静态降级
-- 每特效独立 chunk，详情页懒加载；单页 JS gzip 目标：Three 页 ≤350KB、图表/交互页 ≤200KB
+- 每特效独立 chunk，详情页懒加载；单页 JS gzip 目标：Three 页 ≤350KB、图表/交互页 ≤200KB（2027-01-02 实测：竞速图整页 169KB、大屏整页 192KB）
 
 ## License
 

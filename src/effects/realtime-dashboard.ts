@@ -1,20 +1,42 @@
 import { echarts, axisColor, splitColor } from './echarts-core';
+import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import {
+  GridComponent, TooltipComponent,
+} from 'echarts/components';
 import { FpsMeter, isMobile, reducedMotion } from '../lib/perf';
 import type { EffectModule, Params } from '../lib/types';
 
+// 三图联动：折线 + 环图 + 柱状 + tooltip 联动
+// （三图标题与环图图例改 HTML 覆盖层，不再注册 Title/Legend 组件）
+echarts.use([
+  BarChart, LineChart, PieChart,
+  GridComponent, TooltipComponent,
+]);
+
+const CATS = ['华东', '华北', '华南', '西南', '西北'];
+const PALETTE = ['#5b7fe0', '#b5d33d', '#5a5f7a', '#f59a5c', '#1fb6d5'];
+
 export const mount: EffectModule['mount'] = (el, p, onFps) => {
   let params = { ...p };
+  const title = (t: string) =>
+    `<span style="position:absolute;left:4px;top:2px;z-index:1;pointer-events:none;
+      color:${axisColor()};font-size:13px">${t}</span>`;
+  const legend = `<div style="position:absolute;left:0;right:0;bottom:0;z-index:1;pointer-events:none;
+      display:flex;justify-content:center;gap:10px;flex-wrap:wrap;color:${axisColor()};font-size:10px">
+    ${CATS.map((c, i) => `<span style="display:inline-flex;align-items:center;gap:4px">
+      <i style="width:10px;height:10px;border-radius:2px;background:${PALETTE[i]}"></i>${c}</span>`).join('')}
+    </div>`;
   el.innerHTML = `
     <div class="grid h-full grid-cols-1 gap-2 p-2 sm:grid-cols-3">
-      <div data-c="line" class="min-h-[150px] sm:col-span-2"></div>
-      <div data-c="pie" class="min-h-[150px]"></div>
-      <div data-c="bar" class="min-h-[130px] sm:col-span-3"></div>
+      <div class="relative min-h-[150px] sm:col-span-2">${title('实时流量')}<div data-c="line" class="absolute inset-0"></div></div>
+      <div class="relative min-h-[150px]">${title('区域占比')}<div data-c="pie" class="absolute inset-0"></div>${legend}</div>
+      <div class="relative min-h-[130px] sm:col-span-3">${title('区域累计')}<div data-c="bar" class="absolute inset-0"></div></div>
     </div>`;
   const mk = (k: string) => echarts.init(el.querySelector(`[data-c="${k}"]`) as HTMLElement);
   const line = mk('line'), pie = mk('pie'), bar = mk('bar');
   [line, pie, bar].forEach((c) => { c.group = 'fx-dash'; });
   echarts.connect('fx-dash');
-  const cats = ['华东', '华北', '华南', '西南', '西北'];
+  const cats = CATS;
   let t = 0;
   let series: number[] = [];
   let totals = cats.map(() => 100 + Math.random() * 100);
@@ -32,7 +54,6 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
     const labels = series.map((_, i) => `${i + 1}`);
     line.setOption({
       animationDurationUpdate: 400,
-      title: { text: '实时流量', left: 4, textStyle: { color: axisColor(), fontSize: 13 } },
       tooltip: { trigger: 'axis' },
       grid: { left: 6, right: 10, top: 32, bottom: 4, containLabel: true },
       xAxis: { type: 'category', data: labels, axisLabel: { color: axisColor(), fontSize: 10 } },
@@ -43,17 +64,15 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
         areaStyle: { color, opacity: 0.14 } }],
     });
     pie.setOption({
-      title: { text: '区域占比', left: 4, textStyle: { color: axisColor(), fontSize: 13 } },
       tooltip: { trigger: 'item' },
-      legend: { bottom: 0, textStyle: { color: axisColor(), fontSize: 10 }, itemWidth: 10, itemHeight: 10 },
       series: [{ type: 'pie', radius: ['42%', '68%'], center: ['50%', '46%'],
         label: { show: false },
-        data: cats.map((name, i) => ({ name, value: Math.round(totals[i]) })),
+        data: cats.map((name, i) => ({ name, value: Math.round(totals[i]),
+          itemStyle: { color: PALETTE[i] } })),
         itemStyle: { borderWidth: 2, borderColor: 'transparent' } }],
     });
     bar.setOption({
       animationDurationUpdate: 400,
-      title: { text: '区域累计', left: 4, textStyle: { color: axisColor(), fontSize: 13 } },
       tooltip: { trigger: 'axis' },
       grid: { left: 6, right: 10, top: 32, bottom: 4, containLabel: true },
       xAxis: { type: 'category', data: cats, axisLabel: { color: axisColor(), fontSize: 11 } },

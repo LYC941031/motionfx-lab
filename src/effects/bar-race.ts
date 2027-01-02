@@ -1,6 +1,12 @@
 import { echarts, axisColor, splitColor } from './echarts-core';
+import { BarChart } from 'echarts/charts';
+import { GridComponent } from 'echarts/components';
 import { FpsMeter, reducedMotion } from '../lib/perf';
 import type { EffectModule, Params } from '../lib/types';
+
+// 只注册本页用到的：柱状图 + 网格（标题改 HTML 覆盖层，
+// 不再为 TitleComponent 付体积；无 tooltip/legend/折线/环图）
+echarts.use([BarChart, GridComponent]);
 
 type Frame = { name: string; value: number }[];
 const NAMES = ['星云科技', '极光出行', '蓝鲸零售', '青藤健康', '曜石游戏', '白鹭文旅', '赤焰能源', '雾岛咖啡', '长风物流', '月见家居'];
@@ -16,7 +22,12 @@ function genFrames(): Frame[] {
 
 export const mount: EffectModule['mount'] = (el, p, onFps) => {
   let params = { ...p };
-  const chart = echarts.init(el);
+  el.innerHTML = `<div style="position:relative;height:100%">
+    <div data-chart style="position:absolute;inset:0"></div>
+    <span data-title style="position:absolute;left:8px;top:4px;z-index:1;pointer-events:none;
+      color:${axisColor()};font-size:13px;font-weight:600"></span></div>`;
+  const titleEl = el.querySelector('[data-title]') as HTMLElement;
+  const chart = echarts.init(el.querySelector('[data-chart]') as HTMLElement);
   let frames = genFrames();
   let idx = 0, playing = !reducedMotion(), timer = 0;
   const meter = new FpsMeter(onFps);
@@ -29,13 +40,12 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
     const names = frames[0].map((d) => d.name);
     const byName = new Map(frames[idx].map((d) => [d.name, d.value]));
     const interval = 1200 / Number(params.speed);
+    titleEl.textContent = `第 ${idx + 1} / ${frames.length} 期`;
     chart.setOption({
       animationDuration: 0,
       animationDurationUpdate: Math.min(interval, 1000),
       animationEasing: 'linear', animationEasingUpdate: 'linear',
       grid: { left: 8, right: 56, top: 34, bottom: 8, containLabel: true },
-      title: { text: `第 ${idx + 1} / ${frames.length} 期`, left: 8, top: 4,
-        textStyle: { color: axisColor(), fontSize: 13, fontWeight: 600 } },
       xAxis: { type: 'value', max: 'dataMax', axisLabel: { color: axisColor() },
         splitLine: { lineStyle: { color: splitColor() } } },
       yAxis: { type: 'category', inverse: true, max: Number(params.topN) - 1,
@@ -91,7 +101,7 @@ export const mount: EffectModule['mount'] = (el, p, onFps) => {
         frames = next; idx = 0; render(); schedule();
       }
     },
-    destroy() { clearInterval(timer); cancelAnimationFrame(raf); ro.disconnect(); chart.dispose(); },
+    destroy() { clearInterval(timer); cancelAnimationFrame(raf); ro.disconnect(); chart.dispose(); el.innerHTML = ''; },
   };
 };
 
