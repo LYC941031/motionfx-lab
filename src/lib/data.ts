@@ -182,11 +182,30 @@ export const EFFECTS: EffectMeta[] = [
     ],
     degrade: '纯 transform 合成层动画；中途点击先取消再量位；reduced-motion 直接切换',
   },
+  {
+    slug: 'global-attack-map', title: '全球攻击态势大屏 · 弧线打击', en: 'Global Threat Map',
+    category: 'chart', difficulty: 2, perfRisk: '低', date: '2027-01-02',
+    desc: '点阵世界地图上攻击弧线从各大洲飞向服务器节点，命中脉冲扩散，左上角攻击计数、底部拦截日志滚动。安全大屏招牌画面。',
+    tags: ['Canvas', '世界地图', '安全大屏', '弧线动画'],
+    params: [
+      { key: 'density', label: '攻击密度', type: 'range', min: 0.5, max: 8, step: 0.5, def: 2.5, unit: '/s' },
+      { key: 'speed', label: '弧线速度', type: 'range', min: 0.3, max: 3, step: 0.1, def: 1, unit: 'x' },
+      { key: 'dot', label: '地图点径', type: 'range', min: 0.5, max: 2, step: 0.1, def: 1 },
+      { key: 'labels', label: '城市标签', type: 'toggle', def: true },
+      { key: 'color', label: '主威胁色', type: 'color', def: '#facc15' },
+    ],
+    breakdown: [
+      '原理：世界地图不用 ECharts 地图组件（GeoJSON 大、还要注册），而是把 Natural Earth 陆地多边形离线采样成 180×86 点阵、编码成字符串随代码走（gzip 后约 2KB），运行时一次 path 批量画约 4900 个点。攻击弧线是二次贝塞尔：控制点取两端中点再上抬弦长的 28%，只画 head 前 32% 的尾迹段形成彗星感，命中后在目标节点扩散脉冲环。',
+      '坑一：经纬度等距投影在高纬度会拉伸，点阵图反而看不出来，这是大屏都用点阵图的原因；坑二：每帧重画 4900 个点必须合并成一个 path 一次 fill，逐点 beginPath 手机直接掉帧；坑三：弧线跨太平洋（如旧金山→东京）会横穿整图，真实产品要做最短路径翻转，这里保留横穿——大屏氛围反而更满。',
+      '数据是模拟的（IP 用文档保留段 203.0.113.x），接真实流量时把 spawn() 换成你的 WebSocket/接口事件即可，节点表加你的机房城市。降级：DPR 封顶 2/1.5、离屏停 rAF、reduced-motion 只渲染一帧静态地图。',
+    ],
+    degrade: '点阵批量绘制；DPR 封顶 2/1.5；离屏停 rAF；reduced-motion 静态帧',
+  },
 ];
 
 export const bySlug = (slug: string) => EFFECTS.find((e) => e.slug === slug);
 export const CHANGELOG = [
-  { date: '2027-01-02', items: ['打磨日 · 图表页瘦身：ECharts 改按特效按需注册（竞速图不再加载折线/环图/tooltip/图例代码），两页图表标题与环图图例改 HTML 覆盖层、去掉 Title/Legend 组件；整页 JS gzip 竞速图 196.7→169.2KB、大屏 196.8→192.5KB，均回到 200KB 线内并留出余量'] },
+  { date: '2027-01-02', items: ['新增特效：全球攻击态势大屏 · 弧线打击（图表，点阵世界地图+攻击弧线+命中脉冲+拦截日志，零依赖 Canvas，应用户要求把大屏做成全球攻击画面）', '打磨日 · 图表页瘦身：ECharts 改按特效按需注册（竞速图不再加载折线/环图/tooltip/图例代码），两页图表标题与环图图例改 HTML 覆盖层、去掉 Title/Legend 组件；整页 JS gzip 竞速图 196.7→169.2KB、大屏 196.8→192.5KB，均回到 200KB 线内并留出余量'] },
   { date: '2027-01-01', items: ['新增特效：Flip 转场 · 筛选打乱布局（交互，零依赖手写 FLIP：筛选/打乱/网格列表互切，卡片平滑飞到新位置）'] },
   { date: '2026-12-31', items: ['打磨日 · 复制代码逐份实测：8 个特效的单文件代码逐份在无头 Chrome 打开验证（控制台零报错），修复实测发现的 4 处——大屏复制版图例溢出遮挡柱状图、竞速图标签与条形穿插重叠（类目轴改固定名单）、粒子星云与文字粒子是方块粒子（改圆形柔光贴图）、文字粒子聚拢太散字形糊（弹簧刚度 5→9）；站内版同源一并修复'] },
   { date: '2026-12-30', items: ['新增特效：矩形树图 · 点击下钻（图表，面积看占比、点击放大下钻、面包屑返回，可粘贴层级 JSON）'] },
